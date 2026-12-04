@@ -13,9 +13,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && dpkg -i /tmp/rclone.deb \
  && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/*.deb
 
-RUN mkdir -p /opt/blender \
- && curl -fsSL "https://download.blender.org/release/Blender${BLENDER_VERSION%.*}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
-    | tar -xJ --strip-components=1 -C /opt/blender \
+# blender.org refuses some datacenter IPs (403): browser user agent + official mirrors as fallbacks
+RUN mkdir -p /opt/blender && F="Blender${BLENDER_VERSION%.*}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+ && for M in https://download.blender.org https://mirrors.ocf.berkeley.edu/blender https://ftp.nluug.nl/pub/graphics/blender \
+             https://ftp.halifax.rwth-aachen.de/blender https://mirror.clarkson.edu/blender; do \
+      curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64)" -o /tmp/blender.tar.xz "$M/release/$F" && echo "Blender from $M" && break; done \
+ && tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /opt/blender && rm /tmp/blender.tar.xz \
  && /opt/blender/blender --version | head -1
 
 RUN mkdir -p /opt/cloudrender && cd /opt/cloudrender && npm init -y >/dev/null && npm i --omit=dev playwright-core@1.63.0 \
