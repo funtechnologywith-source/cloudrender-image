@@ -1,0 +1,25 @@
+name: render image
+on:
+  workflow_dispatch:
+    inputs:
+      blender:
+        description: Blender version (must equal the version on the PC that made the .blend)
+        default: "5.2.5"
+  push:
+    paths: [Dockerfile]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: BLENDER_VERSION=${{ inputs.blender || '5.2.5' }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/cloudrender:blender-${{ inputs.blender || '5.2.5' }}
+            ghcr.io/${{ github.repository_owner }}/cloudrender:latest
